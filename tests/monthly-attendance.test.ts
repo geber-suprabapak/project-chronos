@@ -540,3 +540,27 @@ test("projects cross-month Sakit and WIB-boundary Izin", () => {
   assert.equal(ayu.cells["2026-09-07"], "A");
   assert.equal(budi.cells["2026-09-01"], "I");
 });
+
+test("monthly recap respects school-wide holidays and period-specific overrides", () => {
+  const result = aggregateMonthlyAttendance(
+    fixture({
+      calendarExceptions: [
+        { date: "2026-09-17", is_holiday: true, academic_period_id: null },
+        {
+          date: "2026-09-18",
+          is_holiday: true,
+          academic_period_id: null,
+        },
+        {
+          date: "2026-09-18",
+          is_holiday: false,
+          academic_period_id: "period-1",
+        },
+      ],
+      now: "2026-10-01T10:00:00+07:00",
+    }),
+  );
+  const dates = result.dates.map((item) => item.date);
+  assert.equal(dates.includes("2026-09-17"), false);
+  assert.equal(dates.includes("2026-09-18"), true);
+});

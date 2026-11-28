@@ -1,4 +1,5 @@
 import { normalizeDateOnly } from "../../lib/date-utils.ts";
+import { resolveHoliday } from "./calendar-holiday.ts";
 
 export const DAILY_ATTENDANCE_STATES = ["✓", "S", "I", "A", "T"] as const;
 export type DailyAttendanceState = (typeof DAILY_ATTENDANCE_STATES)[number];
@@ -306,13 +307,7 @@ function isHoliday(
   periodId: string,
   date: string,
 ): boolean {
-  return exceptions.some(
-    (exception) =>
-      normalizeDateOnly(exception.date) === date &&
-      exception.is_holiday === true &&
-      (!exception.academic_period_id ||
-        exception.academic_period_id === periodId),
-  );
+  return resolveHoliday(exceptions, periodId, date) !== null;
 }
 
 function cutoffFor(schedule: MonthlyRecapSchedule): string | null {

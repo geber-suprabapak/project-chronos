@@ -189,6 +189,12 @@ export function StatistikPieChart() {
     <Card className="flex h-full flex-col min-w-0">
       <CardHeader className="items-center pb-2">
         <CardTitle>Statistik Kehadiran</CardTitle>
+        {summary.isHoliday && (
+          <CardDescription className="text-center text-xs text-blue-600 dark:text-blue-400">
+            Hari libur
+            {summary.holidayReason ? `: ${summary.holidayReason}` : ""}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent className="flex-1 pt-0 pb-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-3">

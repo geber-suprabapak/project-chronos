@@ -77,12 +77,24 @@ const navItems: NavItem[] = [
     adminOnly: true,
     items: [
       {
+        title: "Akademik & Kenaikan",
+        url: "/konfigurasi/akademik",
+      },
+      {
+        title: "Kalender Libur",
+        url: "/konfigurasi/kalender",
+      },
+      {
         title: "Lokasi",
         url: "/konfigurasi/lokasi",
       },
       {
         title: "Jadwal",
         url: "/konfigurasi/jadwal",
+      },
+      {
+        title: "Log Audit",
+        url: "/konfigurasi/audit-log",
       },
     ],
   },

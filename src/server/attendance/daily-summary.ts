@@ -4,6 +4,10 @@ import { normalizeDateOnly } from "~/lib/date-utils";
 import { fetchAllAttendanceRecords } from "~/server/api/routers/attendance-source";
 import { normalizeStudentRows } from "~/lib/class-names";
 import {
+  resolveHoliday,
+  type CalendarExceptionRow,
+} from "~/server/attendance/calendar-holiday";
+import {
   perClassStudentKey,
   type PerClassStudent,
   type PerClassSummaryBuckets,
@@ -14,6 +18,8 @@ interface Period {
   school_id: string;
   is_active: boolean;
 }
+
+type CalendarException = CalendarExceptionRow;
 
 interface Student {
   student_id?: string | null;
@@ -74,7 +80,12 @@ async function getDailyAttendanceState(date: string, className?: string) {
     academic_period_id: period.id,
     status: "active",
   });
-  const [rawStudents, enrollments, attendances, leaves, classes] =
+  const calendarQuery = new URLSearchParams({
+    academic_period_id: period.id,
+    start_date: date,
+    end_date: date,
+  });
+  const [rawStudents, enrollments, attendances, leaves, classes, exceptions] =
     await Promise.all([
       fetchCompleteList<Student>("/v1/admin/students"),
       fetchCompleteList<Enrollment>(`/v1/admin/enrollments?${enrollmentQuery}`),
@@ -85,7 +96,11 @@ async function getDailyAttendanceState(date: string, className?: string) {
             `/v1/admin/classes?academic_period_id=${encodeURIComponent(period.id)}`,
           )
         : Promise.resolve([]),
+      fetchCompleteList<CalendarException>(
+        `/v1/admin/calendar-exceptions?${calendarQuery}`,
+      ),
     ]);
+  const holiday = resolveHoliday(exceptions, period.id, date);
 
   const students = normalizeStudentRows(rawStudents);
   const classIds = new Set(
@@ -186,18 +201,38 @@ async function getDailyAttendanceState(date: string, className?: string) {
       if (attendance.status === "Terlambat") late.add(key);
     }
   }
-  return { roster, arrived, late, departed, sick, permitted };
+  return {
+    roster,
+    arrived,
+    late,
+    departed,
+    sick,
+    permitted,
+    isHoliday: holiday !== null,
+    holidayReason: holiday?.reason ?? null,
+  };
 }
 
 export async function getDailyAttendanceSummary(date: string) {
-  const { roster, arrived, departed, sick, permitted } =
-    await getDailyAttendanceState(date);
+  const {
+    roster,
+    arrived,
+    departed,
+    sick,
+    permitted,
+    isHoliday,
+    holidayReason,
+  } = await getDailyAttendanceState(date);
   const checkedOut = [...arrived].filter((key) => departed.has(key)).length;
   return {
     date,
+    isHoliday,
+    holidayReason,
     totalUsers: roster.size,
     sudahAbsenMasuk: arrived.size,
-    belumAbsenMasuk: roster.size - arrived.size - sick.size - permitted.size,
+    belumAbsenMasuk: isHoliday
+      ? 0
+      : roster.size - arrived.size - sick.size - permitted.size,
     sudahAbsenPulang: checkedOut,
     belumAbsenPulang: arrived.size - checkedOut,
     izin: permitted.size,
@@ -209,7 +244,7 @@ export async function getClassAttendanceSummary(input: {
   date: string;
   className: string;
 }) {
-  const { roster, arrived, late, sick, permitted } =
+  const { roster, arrived, late, sick, permitted, isHoliday, holidayReason } =
     await getDailyAttendanceState(input.date, input.className);
   const details: ClassSummaryDetails = {
     hadir: [],
@@ -227,11 +262,15 @@ export async function getClassAttendanceSummary(input: {
           ? "terlambat"
           : arrived.has(key)
             ? "hadir"
-            : "tidakHadir";
-    details[bucket].push(student);
+            : isHoliday
+              ? null
+              : "tidakHadir";
+    if (bucket) details[bucket].push(student);
   }
   return {
     ...input,
+    isHoliday,
+    holidayReason,
     totalStudents: roster.size,
     summary: {
       hadir: details.hadir.length,

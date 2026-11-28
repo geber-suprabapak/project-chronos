@@ -114,6 +114,30 @@ export function canAccessConfiguration(
   return role != null && isAdminRole(role);
 }
 
+export function canManageAcademicOperations(
+  role: AppRole | null | undefined,
+): role is AppRole {
+  return role != null && isAdminRole(role);
+}
+
+export function canManageCalendar(
+  role: AppRole | null | undefined,
+): role is AppRole {
+  return role != null && isAdminRole(role);
+}
+
+export function canAccessAuditLogs(
+  role: AppRole | null | undefined,
+): role is AppRole {
+  return role != null && isAdminRole(role);
+}
+
+export function canOverrideLockedPeriod(
+  role: AppRole | null | undefined,
+): role is AppRole {
+  return role != null && isAdminRole(role);
+}
+
 export function canAccessProfiles(
   role: AppRole | null | undefined,
 ): role is AppRole {

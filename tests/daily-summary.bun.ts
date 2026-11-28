@@ -100,6 +100,7 @@ function sources(
     enrollments: [enrollment(0)],
     "attendance/export": [],
     "leave-requests": [],
+    "calendar-exceptions": [],
     ...overrides,
   };
   globalThis.fetch = async (input) => {
@@ -315,6 +316,8 @@ describe("daily summary membership and WIB defaults", () => {
     );
     assert.deepEqual(await caller.getTodaySummary({ date: "2026-10-06" }), {
       date: "2026-10-06",
+      isHoliday: false,
+      holidayReason: null,
       totalUsers: 956,
       sudahAbsenMasuk: 2,
       belumAbsenMasuk: 952,
@@ -364,6 +367,71 @@ describe("daily summary membership and WIB defaults", () => {
     assert.equal(summary.belumAbsenMasuk, 1);
   });
 
+  it("does not report a holiday as absence and queries the period calendar", async () => {
+    const holiday = (extra: Record<string, unknown>) => ({
+      id: "h",
+      date: "2026-10-06",
+      reason: "Libur Nasional",
+      is_holiday: true,
+      academic_period_id: null,
+      ...extra,
+    });
+    const requests = sources({
+      students: [student(0), student(1), student(2)],
+      enrollments: [enrollment(0), enrollment(1), enrollment(2)],
+      "attendance/export": [arrival(0)],
+      "calendar-exceptions": [holiday({})],
+    });
+    const today = await caller.getTodaySummary({ date: "2026-10-06" });
+    assert.equal(today.isHoliday, true);
+    assert.equal(today.holidayReason, "Libur Nasional");
+    assert.equal(today.totalUsers, 3);
+    assert.equal(today.sudahAbsenMasuk, 1);
+    assert.equal(today.belumAbsenMasuk, 0);
+    const calendar = requests.find((url) =>
+      url.pathname.endsWith("/calendar-exceptions"),
+    )!.searchParams;
+    assert.equal(calendar.get("academic_period_id"), "current");
+    assert.equal(calendar.get("start_date"), "2026-10-06");
+    assert.equal(calendar.get("end_date"), "2026-10-06");
+
+    const perClass = await caller.getClassAttendanceSummary({
+      className: "X PPLG 1",
+      date: "2026-10-06",
+    });
+    assert.equal(perClass.isHoliday, true);
+    assert.equal(perClass.summary.tidakHadir, 0);
+    assert.deepEqual(perClass.details.tidakHadir, []);
+    assert.equal(perClass.summary.hadir, 1);
+  });
+
+  it("lets a period-specific working day override a school-wide holiday", async () => {
+    sources({
+      students: [student(0), student(1)],
+      enrollments: [enrollment(0), enrollment(1)],
+      "attendance/export": [arrival(0)],
+      "calendar-exceptions": [
+        {
+          id: "global",
+          date: "2026-10-06",
+          reason: "Libur",
+          is_holiday: true,
+          academic_period_id: null,
+        },
+        {
+          id: "period",
+          date: "2026-10-06",
+          reason: "Masuk",
+          is_holiday: false,
+          academic_period_id: period.id,
+        },
+      ],
+    });
+    const today = await caller.getTodaySummary({ date: "2026-10-06" });
+    assert.equal(today.isHoliday, false);
+    assert.equal(today.belumAbsenMasuk, 1);
+  });
+
   it("returns a real empty roster and rejects missing or ambiguous active periods", async () => {
     sources({ students: [], enrollments: [] });
     assert.equal(
@@ -393,6 +461,7 @@ describe("daily summary membership and WIB defaults", () => {
       "enrollments",
       "attendance/export",
       "leave-requests",
+      "calendar-exceptions",
     ]) {
       sources({}, { fail: resource });
       await assert.rejects(caller.getTodaySummary(), {

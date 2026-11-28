@@ -82,6 +82,7 @@ function sources(fail = "", rateLimited = false) {
         approval_status: "approved",
       },
     ],
+    "calendar-exceptions": [],
   };
   globalThis.fetch = async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));

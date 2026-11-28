@@ -311,6 +311,19 @@ export default function AbsensiPerKelasPage() {
           </div>
         ) : (
           <>
+            {attendanceSummary?.isHoliday && (
+              <div
+                role="status"
+                className="mb-3 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300"
+              >
+                Hari libur
+                {attendanceSummary.holidayReason
+                  ? `: ${attendanceSummary.holidayReason}`
+                  : ""}
+                . Siswa yang tidak melakukan presensi tidak dihitung tidak
+                hadir.
+              </div>
+            )}
             {/* Loading summary */}
             {summaryLoading && (
               <div className="mb-4 space-y-2">

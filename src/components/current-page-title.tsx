@@ -56,10 +56,16 @@ export function CurrentPageTitle({ className }: { className?: string }) {
       title = "Data Siswa";
       break;
     case "konfigurasi":
-      if (second === "lokasi") {
+      if (second === "akademik") {
+        title = "Konfigurasi — Akademik & Kenaikan";
+      } else if (second === "kalender") {
+        title = "Konfigurasi — Kalender Libur";
+      } else if (second === "lokasi") {
         title = "Konfigurasi — Lokasi";
       } else if (second === "jadwal") {
         title = "Konfigurasi — Jadwal";
+      } else if (second === "audit-log") {
+        title = "Konfigurasi — Log Audit";
       } else {
         title = "Konfigurasi";
       }
